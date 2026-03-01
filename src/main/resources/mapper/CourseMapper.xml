@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.mapper.CourseMapper">
+
+    <!-- 定义CourseVO的结果映射（核心：关联子列表） -->
+    <resultMap id="CourseVOResultMap" type="com.vo.CourseVO">
+        <!-- 映射CourseVO中的course对象 -->
+        <association property="course" javaType="com.entity.Course">
+            <id column="course_id" property="id"/>
+            <result column="course_title" property="title"/>
+            <result column="course_description" property="description"/>
+            <result column="cover_url" property="coverUrl"/>
+            <result column="price" property="price"/>
+            <result column="teacher_id" property="teacherId"/>
+            <result column="category_id" property="categoryId"/>
+            <result column="audit_status" property="auditStatus"/>
+            <result column="status" property="status"/>
+            <result column="course_created_at" property="createdAt"/>
+            <result column="course_updated_at" property="updatedAt"/>
+        </association>
+
+        <!-- 映射课程资料列表 -->
+        <collection property="courseMaterialList" ofType="com.entity.CourseMaterial">
+            <id column="material_id" property="id"/>
+            <result column="material_course_id" property="courseId"/>
+            <result column="material_name" property="name"/>
+            <result column="file_url" property="fileUrl"/>
+            <result column="material_type" property="type"/>
+            <result column="material_created_at" property="createdAt"/>
+        </collection>
+
+        <!-- 映射课程章节列表（按排序字段升序） -->
+        <collection property="courseSectionList" ofType="com.entity.CourseSection">
+            <id column="section_id" property="id"/>
+            <result column="section_course_id" property="courseId"/>
+            <result column="section_title" property="title"/>
+            <result column="video_url" property="videoUrl"/>
+            <result column="duration" property="duration"/>
+            <result column="sort_order" property="sortOrder"/>
+            <result column="section_created_at" property="createdAt"/>
+        </collection>
+    </resultMap>
+
+    <!-- 查询分类下的课程列表（含资料+章节） -->
+    <select id="selectCourseList" parameterType="java.lang.Integer" resultMap="CourseVOResultMap">
+        SELECT
+        -- 课程表字段（加别名避免和子表冲突）
+        c.id AS course_id,
+        c.title AS course_title,
+        c.description AS course_description,
+        c.cover_url,
+        c.price,
+        c.teacher_id,
+        c.category_id,
+        c.audit_status,
+        c.status,
+        c.created_at AS course_created_at,
+        c.updated_at AS course_updated_at,
+
+        -- 课程资料表字段（左连接，避免无资料的课程被过滤）
+        cm.id AS material_id,
+        cm.course_id AS material_course_id,
+        cm.name AS material_name,
+        cm.file_url,
+        cm.type AS material_type,
+        cm.created_at AS material_created_at,
+
+        -- 课程章节表字段（左连接，按排序升序）
+        cs.id AS section_id,
+        cs.course_id AS section_course_id,
+        cs.title AS section_title,
+        cs.video_url,
+        cs.duration,
+        cs.sort_order,
+        cs.created_at AS section_created_at,
+
+        -- 补充默认值（避免字段为空）
+        '' AS teacherName,
+        0 AS studentCount
+
+        FROM course c
+        -- 左连接课程资料表（一个课程对应多个资料）
+        LEFT JOIN course_material cm ON c.id = cm.course_id
+        -- 左连接课程章节表（一个课程对应多个章节）
+        LEFT JOIN course_section cs ON c.id = cs.course_id
+
+        -- 条件：分类ID（如果传null，查询所有课程）
+        <where>
+            <if test="categoryId != null">
+                c.category_id = #{categoryId}
+            </if>
+            AND c.status = 1
+        </where>
+
+        -- 排序：按课程创建时间降序，章节按排序字段升序
+        ORDER BY c.created_at DESC, cs.sort_order ASC
+    </select>
+
+    <!-- 查询单个课程详情（含资料+章节） -->
+    <select id="selectCourseDetail" parameterType="java.lang.Integer" resultMap="CourseVOResultMap">
+        SELECT
+            -- 课程表字段
+            c.id AS course_id,
+            c.title AS course_title,
+            c.description AS course_description,
+            c.cover_url,
+            c.price,
+            c.teacher_id,
+            c.category_id,
+            c.audit_status,
+            c.status,
+            c.created_at AS course_created_at,
+            c.updated_at AS course_updated_at,
+            -- 讲师名称（如果有teacher表，可关联查询）
+            COALESCE(t.real_name, '') AS teacherName,
+            -- 学习人数（如果有student_course表，可子查询）
+            COALESCE((SELECT COUNT(*) FROM student_course sc WHERE sc.course_id = c.id), 0) AS studentCount,
+
+            -- 课程资料表字段
+            cm.id AS material_id,
+            cm.course_id AS material_course_id,
+            cm.name AS material_name,
+            cm.file_url,
+            cm.type AS material_type,
+            cm.created_at AS material_created_at,
+
+            -- 课程章节表字段
+            cs.id AS section_id,
+            cs.course_id AS section_course_id,
+            cs.title AS section_title,
+            cs.video_url,
+            cs.duration,
+            cs.sort_order,
+            cs.created_at AS section_created_at
+
+        FROM course c
+                 -- 关联讲师表（可选）
+                 LEFT JOIN user t ON c.teacher_id = t.id
+            -- 左连接课程资料
+                 LEFT JOIN course_material cm ON c.id = cm.course_id
+            -- 左连接课程章节
+                 LEFT JOIN course_section cs ON c.id = cs.course_id
+
+        WHERE c.id = #{courseId}
+          AND c.status = 1
+        ORDER BY cs.sort_order ASC
+    </select>
+</mapper>

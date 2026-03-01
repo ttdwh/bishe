@@ -1,0 +1,42 @@
+# 服务器配置
+server:
+  port: 8080
+  address: 0.0.0.0
+
+# Spring核心配置
+spring:
+  # 数据库配置
+  datasource:
+    url: jdbc:mysql://192.168.1.84:3306/bishe?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # Redis配置
+  # 邮件配置
+  mail:
+    host: smtp.qq.com
+    port: 587
+    username: 2445484836@qq.com
+    password: qoofjhhouwrdecdj
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+  data:
+    redis:
+      host: 127.0.0.1
+      database: 0
+      timeout: 5000
+      port: 6379
+
+# MyBatis配置
+mybatis:
+  type-aliases-package: com.entity
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
