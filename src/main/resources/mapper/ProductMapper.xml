@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.mapper.ProductMapper">
+    <!-- 解决ProductVO嵌套Product实体的映射问题 -->
+    <resultMap id="ProductVOMap" type="com.vo.ProductVO">
+        <association property="product" javaType="com.entity.Product">
+            <id column="id" property="id"/>
+            <result column="name" property="name"/>
+            <result column="description" property="description"/>
+            <result column="price" property="price"/>
+            <result column="stock" property="stock"/>
+            <result column="image_url" property="imageUrl"/>
+            <result column="teacher_id" property="teacherId"/>
+            <result column="category_id" property="categoryId"/>
+            <result column="status" property="status"/>
+            <result column="created_at" property="createdAt"/>
+            <result column="updated_at" property="updatedAt"/>
+        </association>
+    </resultMap>
+
+    <!-- 修复：多条件添加AND连接符 -->
+    <select id="selectProductList" resultMap="ProductVOMap">
+        SELECT
+        id,
+        name,
+        description,
+        price,
+        stock,
+        image_url,
+        teacher_id,
+        category_id,
+        status,
+        created_at,
+        updated_at
+        FROM product
+        <where>
+            <if test="categoryId != null and categoryId != 0">
+                category_id = #{categoryId}
+            </if>
+            <!-- 关键：添加AND，让两个条件正确拼接 -->
+            AND status = 1
+        </where>
+    </select>
+
+    <select id="selectProductDetail" resultMap="ProductVOMap">
+        SELECT
+            id,
+            name,
+            description,
+            price,
+            stock,
+            image_url,
+            teacher_id,
+            category_id,
+            status,
+            created_at,
+            updated_at
+        FROM product
+        WHERE status = 1
+          AND id = #{productId}
+    </select>
+</mapper>

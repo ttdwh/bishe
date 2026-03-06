@@ -1,7 +1,6 @@
 package com.entity;
 
 import lombok.Data;
-
 import java.time.LocalDateTime;
 /**
  * 分类表

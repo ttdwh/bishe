@@ -1,7 +1,9 @@
 package com.dto;
 
 import lombok.Data;
-
+/**
+ * 注册DTO
+ */
 @Data
 public class RegisterDTO {
     /**

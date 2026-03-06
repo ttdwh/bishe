@@ -7,7 +7,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
+/**
+ * @author : xujiankang
+ * @description : 课程控制器
+ * @date : 2022/2/12 17:05
+ **/
 @RestController
 @RequestMapping("Course")
 public class CourseController {

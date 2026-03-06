@@ -1,7 +1,9 @@
 package com.entity;
 
 import lombok.Data;
-
+/**
+ * 学生课程表
+ */
 @Data
 public class StudentCourse {
     /**

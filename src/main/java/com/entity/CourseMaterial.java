@@ -4,7 +4,7 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 /**
- * 课程资料
+ * 课程资料表
  */
 @Data
 public class CourseMaterial {

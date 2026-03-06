@@ -1,0 +1,58 @@
+package com.entity;
+
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+/**
+ * 商品表
+ */
+@Data
+public class Product {
+    /**
+     * 商品ID
+     */
+    private Integer id;
+    /**
+     * 商品名称
+     */
+    private String name;
+    /**
+     * 商品描述
+     */
+    private String description;
+    /**
+     * 商品价格
+     */
+    private Double price;
+    /**
+     * 库存数量
+     */
+    private Integer stock;
+    /**
+     * 商品图片
+     */
+    private String imageUrl;
+    /**
+     * 讲师ID
+     */
+    private Integer teacherId;
+    /**
+     * 分类ID
+     */
+    private Integer categoryId;
+    /**
+     * 状态 0-下架 1-上架
+     */
+    private Integer status;
+    /**
+     * 创建时间
+     */
+    private LocalDateTime createdAt;
+    /**
+     * 更新时间
+     */
+    private LocalDateTime updatedAt;
+
+
+}
