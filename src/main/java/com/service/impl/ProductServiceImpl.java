@@ -1,4 +1,5 @@
 package com.service.impl;
+import com.entity.Product;
 import com.mapper.ProductMapper;
 import com.service.ProductService;
 import com.util.Result;
@@ -27,10 +28,60 @@ public class ProductServiceImpl implements ProductService {
         // 3. 返回结果
         return Result.success(productVOList);
     }
-
+    /**
+     * 按商品ID查询商品详情
+     * @param productId 商品ID
+     * @return 商品详情
+     */
     @Override
     public Result<?> getProductDetail(Integer productId) {
         ProductVO productVO = productMapper.selectProductDetail(productId);
         return Result.success(productVO);
+    }
+
+    @Override
+    public Result<?> getProductsByTeacherId(Integer teacherId) {
+        List<Product> products = productMapper.selectProductsByTeacherId(teacherId);
+        return Result.success(products);
+    }
+
+    @Override
+    public Result<?> addProduct(Product product) {
+        int result = productMapper.insertProduct(product);
+        if (result > 0) {
+            return Result.success("商品添加成功");
+        } else {
+            return Result.error("商品添加失败");
+        }
+    }
+
+    @Override
+    public Result<?> updateProduct(Product product) {
+        int result = productMapper.updateProduct(product);
+        if (result > 0) {
+            return Result.success("商品更新成功");
+        } else {
+            return Result.error("商品更新失败");
+        }
+    }
+
+    @Override
+    public Result<?> deleteProduct(Integer id) {
+        int result = productMapper.deleteProduct(id);
+        if (result > 0) {
+            return Result.success("商品删除成功");
+        } else {
+            return Result.error("商品删除失败");
+        }
+    }
+
+    @Override
+    public Result<?> updateProductStatus(Integer id, Integer status) {
+        int result = productMapper.updateProductStatus(id, status);
+        if (result > 0) {
+            return Result.success("商品状态更新成功");
+        } else {
+            return Result.error("商品状态更新失败");
+        }
     }
 }

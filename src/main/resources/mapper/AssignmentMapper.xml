@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.mapper.AssignmentMapper">
+    <resultMap id="AssignmentMap" type="com.entity.assignment">
+        <id column="id" property="id" />
+        <result column="class_id" property="classId" />
+        <result column="title" property="title" />
+        <result column="content" property="content" />
+        <result column="deadline" property="deadline" />
+        <result column="created_at" property="createdAt" />
+    </resultMap>
+    
+    <resultMap id="SubmissionMap" type="com.entity.Submission">
+        <id column="id" property="id" />
+        <result column="assignment_id" property="assignmentId" />
+        <result column="student_id" property="studentId" />
+        <result column="content" property="content" />
+        <result column="image_urls" property="imageUrls" />
+        <result column="submit_time" property="submitTime" />
+        <result column="status" property="status" />
+        <result column="score" property="score" />
+        <result column="comment" property="comment" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="student_name" property="studentName" />
+        <result column="student_avatar" property="studentAvatar" />
+        <result column="student_username" property="studentUsername" />
+    </resultMap>
+    
+    <resultMap id="SubmissionMapWithPrefix" type="com.entity.Submission">
+        <id column="submission_id" property="id" />
+        <result column="submission_assignment_id" property="assignmentId" />
+        <result column="submission_student_id" property="studentId" />
+        <result column="submission_content" property="content" />
+        <result column="submission_image_urls" property="imageUrls" />
+        <result column="submission_submit_time" property="submitTime" />
+        <result column="submission_status" property="status" />
+        <result column="submission_score" property="score" />
+        <result column="submission_comment" property="comment" />
+        <result column="submission_created_at" property="createdAt" />
+        <result column="submission_updated_at" property="updatedAt" />
+    </resultMap>
+    
+    <resultMap id="AssignmentDetailVOMap" type="com.entity.vo.AssignmentDetailVO">
+        <id column="id" property="id" />
+        <result column="class_id" property="classId" />
+        <result column="title" property="title" />
+        <result column="content" property="content" />
+        <result column="deadline" property="deadline" />
+        <result column="created_at" property="createdAt" />
+        <result column="is_submitted" property="isSubmitted" />
+        <association property="submission" resultMap="SubmissionMapWithPrefix" />
+    </resultMap>
+    
+    <select id="getAssignmentsByTeacherId" parameterType="java.lang.Integer" resultMap="AssignmentMap">
+        SELECT a.* FROM assignment a
+        JOIN class c ON a.class_id = c.id
+        WHERE c.teacher_id = #{teacherId}
+    </select>
+    
+    <select id="getAssignmentsByClassId" parameterType="java.lang.Integer" resultMap="AssignmentMap">
+        SELECT * FROM assignment WHERE class_id = #{classId}
+    </select>
+    
+    <select id="getAssignmentById" parameterType="java.lang.Integer" resultMap="AssignmentMap">
+        SELECT * FROM assignment WHERE id = #{id}
+    </select>
+    
+    <insert id="insert" parameterType="com.entity.assignment">
+        INSERT INTO assignment (class_id, title, content, deadline, created_at)
+        VALUES (#{classId}, #{title}, #{content}, #{deadline}, NOW())
+    </insert>
+    
+    <update id="update" parameterType="com.entity.assignment">
+        UPDATE assignment
+        SET title = #{title},
+            content = #{content},
+            deadline = #{deadline}
+        WHERE id = #{id}
+    </update>
+    
+    <delete id="delete" parameterType="java.lang.Integer">
+        DELETE FROM assignment WHERE id = #{id}
+    </delete>
+    
+    <select id="getSubmissionsByAssignmentId" parameterType="java.lang.Integer" resultMap="SubmissionMap">
+        SELECT s.*, 
+               u.real_name as student_name, 
+               '' as student_avatar, 
+               u.username as student_username
+        FROM submission s
+        LEFT JOIN user u ON s.student_id = u.id
+        WHERE s.assignment_id = #{assignmentId}
+        ORDER BY s.submit_time DESC
+    </select>
+    
+    <select id="getSubmissionById" parameterType="java.lang.Integer" resultMap="SubmissionMap">
+        SELECT s.*, 
+               u.real_name as student_name, 
+               '' as student_avatar, 
+               u.username as student_username
+        FROM submission s
+        LEFT JOIN user u ON s.student_id = u.id
+        WHERE s.id = #{id}
+    </select>
+    
+    <insert id="submitAssignment" parameterType="com.entity.Submission">
+        INSERT INTO submission (assignment_id, student_id, content, image_urls, submit_time, status, created_at, updated_at)
+        VALUES (#{assignmentId}, #{studentId}, #{content}, #{imageUrls}, NOW(), 0, NOW(), NOW())
+    </insert>
+    
+    <update id="gradeAssignment" parameterType="com.entity.Submission">
+        UPDATE submission
+        SET score = #{score},
+            comment = #{comment},
+            status = 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <select id="getSubmissionByStudentIdAndAssignmentId" resultMap="SubmissionMap">
+        SELECT s.*, 
+               u.real_name as student_name, 
+               '' as student_avatar, 
+               u.username as student_username
+        FROM submission s
+        LEFT JOIN user u ON s.student_id = u.id
+        WHERE s.student_id = #{studentId} AND s.assignment_id = #{assignmentId}
+    </select>
+    
+    <select id="getClassAssignments" resultMap="AssignmentDetailVOMap">
+        SELECT 
+            a.id,
+            a.class_id,
+            a.title,
+            a.content,
+            a.deadline,
+            a.created_at,
+            CASE WHEN s.id IS NOT NULL THEN 1 ELSE 0 END as is_submitted,
+            s.id as submission_id,
+            s.assignment_id as submission_assignment_id,
+            s.student_id as submission_student_id,
+            s.content as submission_content,
+            s.image_urls as submission_image_urls,
+            s.submit_time as submission_submit_time,
+            s.status as submission_status,
+            s.score as submission_score,
+            s.comment as submission_comment,
+            s.created_at as submission_created_at,
+            s.updated_at as submission_updated_at
+        FROM assignment a
+        LEFT JOIN submission s ON a.id = s.assignment_id AND s.student_id = #{studentId}
+        WHERE a.class_id = #{classId}
+        ORDER BY a.created_at DESC
+    </select>
+</mapper>

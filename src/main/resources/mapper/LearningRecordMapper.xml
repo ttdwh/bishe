@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mapper.LearningRecordMapper">
+    <!-- 首先创建唯一索引（如果不存在） -->
+    <sql id="createUniqueIndex">
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_student_course_section 
+        ON learning_record (student_id, course_id, section_id)
+    </sql>
+    
+    <insert id="saveOrUpdate" parameterType="com.entity.LearningRecord">
+        INSERT INTO learning_record 
+        (student_id, course_id, section_id, progress, last_watch_time, completed, created_at, updated_at)
+        VALUES
+        (#{studentId}, #{courseId}, #{sectionId}, #{progress}, #{lastWatchTime}, #{completed}, NOW(), NOW())
+        ON DUPLICATE KEY UPDATE
+        progress = #{progress},
+        last_watch_time = #{lastWatchTime},
+        completed = #{completed},
+        updated_at = NOW()
+    </insert>
+    
+    <select id="getByStudentCourseSection" resultType="com.entity.LearningRecord">
+        SELECT * FROM learning_record
+        WHERE student_id = #{studentId}
+        AND course_id = #{courseId}
+        AND section_id = #{sectionId}
+        ORDER BY updated_at DESC
+        LIMIT 1
+    </select>
+    
+    <select id="getLearningRecordsByStudentIdAndCourseId" resultType="java.util.Map">
+        SELECT 
+            cs.id,
+            cs.title,
+            cs.duration,
+            lr.completed as isCompleted,
+            lr.updated_at as completedTime
+        FROM 
+            course_section cs
+        LEFT JOIN (
+            SELECT 
+                student_id, 
+                course_id, 
+                section_id, 
+                completed, 
+                updated_at,
+                ROW_NUMBER() OVER (PARTITION BY section_id ORDER BY updated_at DESC) as rn
+            FROM 
+                learning_record
+            WHERE 
+                student_id = #{studentId} AND course_id = #{courseId}
+        ) lr ON cs.id = lr.section_id AND lr.rn = 1
+        WHERE 
+            cs.course_id = #{courseId}
+        ORDER BY 
+            cs.sort_order ASC
+    </select>
+</mapper>

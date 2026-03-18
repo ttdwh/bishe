@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.mapper.StudentCourseMapper">
+    <resultMap id="StudentCourseVOMap" type="com.entity.vo.StudentCourseVO">
+        <id column="id" property="id" />
+        <result column="student_id" property="studentId" />
+        <result column="student_name" property="studentName" />
+        <result column="student_avatar" property="studentAvatar" />
+        <result column="course_id" property="courseId" />
+        <result column="course_title" property="courseTitle" />
+        <result column="progress" property="progress" />
+        <result column="last_study_time" property="lastStudyTime" />
+        <result column="completed_count" property="completedCount" />
+        <result column="total_count" property="totalCount" />
+    </resultMap>
+    
+    <!-- 根据课程ID获取学生列表 -->
+    <select id="getStudentsByCourseId" parameterType="java.lang.Integer" resultMap="StudentCourseVOMap">
+        SELECT 
+            u.id as student_id,
+            u.username as student_name,
+            '' as student_avatar,
+            c.id as course_id,
+            c.title as course_title,
+            COUNT(DISTINCT CASE WHEN lr.completed = 1 THEN lr.section_id END) as completed_count,
+            (SELECT COUNT(*) FROM course_section WHERE course_id = c.id) as total_count,
+            MAX(lr.updated_at) as last_study_time
+        FROM user u
+        JOIN student_course sc ON u.id = sc.student_id
+        JOIN course c ON sc.course_id = c.id
+        LEFT JOIN learning_record lr ON u.id = lr.student_id 
+            AND c.id = lr.course_id
+        WHERE c.id = #{courseId} AND u.role = 'student'
+        GROUP BY u.id, c.id
+    </select>
+    
+    <!-- 根据学生ID和课程ID获取学习记录 -->
+    <select id="getStudentCourseByStudentIdAndCourseId" resultMap="StudentCourseVOMap">
+        SELECT 
+            u.id as student_id,
+            u.username as student_name,
+            '' as student_avatar,
+            c.id as course_id,
+            c.title as course_title,
+            COUNT(DISTINCT CASE WHEN lr.completed = 1 THEN lr.section_id END) as completed_count,
+            (SELECT COUNT(*) FROM course_section WHERE course_id = c.id) as total_count,
+            MAX(lr.updated_at) as last_study_time
+        FROM user u
+        JOIN student_course sc ON u.id = sc.student_id
+        JOIN course c ON sc.course_id = c.id
+        LEFT JOIN learning_record lr ON u.id = lr.student_id 
+            AND c.id = lr.course_id
+        WHERE u.id = #{studentId} AND c.id = #{courseId} AND u.role = 'student'
+        GROUP BY u.id, c.id
+    </select>
+    
+    <!-- 插入学生课程记录 -->
+    <insert id="insert" parameterType="com.entity.StudentCourse">
+        INSERT INTO student_course (student_id, course_id)
+        VALUES (#{studentId}, #{courseId})
+    </insert>
+    
+    <!-- 根据学生ID和课程ID删除记录 -->
+    <delete id="deleteByStudentIdAndCourseId">
+        DELETE FROM student_course
+        WHERE student_id = #{studentId} AND course_id = #{courseId}
+    </delete>
+</mapper>

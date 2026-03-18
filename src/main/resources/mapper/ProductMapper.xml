@@ -3,46 +3,73 @@
 <mapper namespace="com.mapper.ProductMapper">
     <!-- 解决ProductVO嵌套Product实体的映射问题 -->
     <resultMap id="ProductVOMap" type="com.vo.ProductVO">
-        <association property="product" javaType="com.entity.Product">
-            <id column="id" property="id"/>
-            <result column="name" property="name"/>
-            <result column="description" property="description"/>
-            <result column="price" property="price"/>
-            <result column="stock" property="stock"/>
-            <result column="image_url" property="imageUrl"/>
-            <result column="teacher_id" property="teacherId"/>
-            <result column="category_id" property="categoryId"/>
-            <result column="status" property="status"/>
-            <result column="created_at" property="createdAt"/>
-            <result column="updated_at" property="updatedAt"/>
-        </association>
+        <id column="id" property="product.id"/>
+        <result column="name" property="product.name"/>
+        <result column="description" property="product.description"/>
+        <result column="price" property="product.price"/>
+        <result column="stock" property="product.stock"/>
+        <result column="image_url" property="product.imageUrl"/>
+        <result column="teacher_id" property="product.teacherId"/>
+        <result column="category_id" property="product.categoryId"/>
+        <result column="status" property="product.status"/>
+        <result column="created_at" property="product.createdAt"/>
+        <result column="updated_at" property="product.updatedAt"/>
+        <result column="teacher_name" property="teacherName"/>
+        <result column="category_name" property="categoryName"/>
     </resultMap>
 
     <!-- 修复：多条件添加AND连接符 -->
     <select id="selectProductList" resultMap="ProductVOMap">
         SELECT
-        id,
-        name,
-        description,
-        price,
-        stock,
-        image_url,
-        teacher_id,
-        category_id,
-        status,
-        created_at,
-        updated_at
-        FROM product
+        p.id,
+        p.name,
+        p.description,
+        p.price,
+        p.stock,
+        p.image_url,
+        p.teacher_id,
+        p.category_id,
+        p.status,
+        p.created_at,
+        p.updated_at,
+        u.real_name AS teacher_name,
+        c.name AS category_name
+        FROM product p
+        LEFT JOIN user u ON p.teacher_id = u.id
+        LEFT JOIN category c ON p.category_id = c.id
         <where>
             <if test="categoryId != null and categoryId != 0">
-                category_id = #{categoryId}
+                p.category_id = #{categoryId}
             </if>
             <!-- 关键：添加AND，让两个条件正确拼接 -->
-            AND status = 1
+            AND p.status = 1
         </where>
     </select>
 
     <select id="selectProductDetail" resultMap="ProductVOMap">
+        SELECT
+            p.id,
+            p.name,
+            p.description,
+            p.price,
+            p.stock,
+            p.image_url,
+            p.teacher_id,
+            p.category_id,
+            p.status,
+            p.created_at,
+            p.updated_at,
+            u.real_name AS teacher_name,
+            c.name AS category_name
+        FROM product p
+        LEFT JOIN user u ON p.teacher_id = u.id
+        LEFT JOIN category c ON p.category_id = c.id
+        WHERE p.status = 1
+          AND p.id = #{productId}
+    </select>
+
+    <!-- 根据教师ID查询商品列表 -->
+    <select id="selectProductsByTeacherId" resultType="com.entity.Product">
         SELECT
             id,
             name,
@@ -56,7 +83,97 @@
             created_at,
             updated_at
         FROM product
+        WHERE teacher_id = #{teacherId}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据ID查询商品 -->
+    <select id="selectProductById" resultType="com.entity.Product">
+        SELECT
+            id,
+            name,
+            description,
+            price,
+            stock,
+            image_url,
+            teacher_id,
+            category_id,
+            status,
+            created_at,
+            updated_at
+        FROM product
+        WHERE id = #{id}
+    </select>
+
+    <!-- 添加商品 -->
+    <insert id="insertProduct" parameterType="com.entity.Product" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO product (
+            name,
+            description,
+            price,
+            stock,
+            image_url,
+            teacher_id,
+            category_id,
+            status,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{name},
+            #{description},
+            #{price},
+            #{stock},
+            #{imageUrl},
+            #{teacherId},
+            #{categoryId},
+            #{status},
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <!-- 更新商品 -->
+    <update id="updateProduct" parameterType="com.entity.Product">
+        UPDATE product SET
+            name = #{name},
+            description = #{description},
+            price = #{price},
+            stock = #{stock},
+            image_url = #{imageUrl},
+            category_id = #{categoryId},
+            status = #{status},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除商品 -->
+    <delete id="deleteProduct" parameterType="java.lang.Integer">
+        DELETE FROM product WHERE id = #{id}
+    </delete>
+
+    <!-- 更新商品状态 -->
+    <update id="updateProductStatus">
+        UPDATE product SET
+            status = #{status},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 搜索商品 -->
+    <select id="searchProducts" resultType="com.entity.Product">
+        SELECT
+            id,
+            name,
+            image_url as imageUrl,
+            price,
+            stock,
+            teacher_id as teacherId,
+            status
+        FROM product
         WHERE status = 1
-          AND id = #{productId}
+          AND (name LIKE CONCAT('%', #{keyword}, '%')
+               OR description LIKE CONCAT('%', #{keyword}, '%'))
+        ORDER BY id DESC
+        LIMIT 20
     </select>
 </mapper>

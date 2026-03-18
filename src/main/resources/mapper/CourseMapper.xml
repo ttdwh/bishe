@@ -9,7 +9,7 @@
             <id column="course_id" property="id"/>
             <result column="course_title" property="title"/>
             <result column="course_description" property="description"/>
-            <result column="cover_url" property="coverUrl"/>
+            <result column="course_cover_url" property="coverUrl"/>
             <result column="price" property="price"/>
             <result column="teacher_id" property="teacherId"/>
             <result column="category_id" property="categoryId"/>
@@ -48,7 +48,7 @@
         c.id AS course_id,
         c.title AS course_title,
         c.description AS course_description,
-        c.cover_url,
+        c.cover_url AS course_cover_url,
         c.price,
         c.teacher_id,
         c.category_id,
@@ -103,7 +103,7 @@
             c.id AS course_id,
             c.title AS course_title,
             c.description AS course_description,
-            c.cover_url,
+            c.cover_url AS course_cover_url,
             c.price,
             c.teacher_id,
             c.category_id,
@@ -144,5 +144,186 @@
         WHERE c.id = #{courseId}
           AND c.status = 1
         ORDER BY cs.sort_order ASC
+    </select>
+
+    <!-- 查询教师的课程列表（含资料+章节） -->
+    <select id="selectTeacherCourses" parameterType="java.lang.Integer" resultMap="CourseVOResultMap">
+        SELECT
+        -- 课程表字段（加别名避免和子表冲突）
+        c.id AS course_id,
+        c.title AS course_title,
+        c.description AS course_description,
+        c.cover_url AS course_cover_url,
+        c.price,
+        c.teacher_id,
+        c.category_id,
+        c.audit_status,
+        c.status,
+        c.created_at AS course_created_at,
+        c.updated_at AS course_updated_at,
+
+        -- 课程资料表字段（左连接，避免无资料的课程被过滤）
+        cm.id AS material_id,
+        cm.course_id AS material_course_id,
+        cm.name AS material_name,
+        cm.file_url,
+        cm.type AS material_type,
+        cm.created_at AS material_created_at,
+
+        -- 课程章节表字段（左连接，按排序升序）
+        cs.id AS section_id,
+        cs.course_id AS section_course_id,
+        cs.title AS section_title,
+        cs.video_url,
+        cs.duration,
+        cs.sort_order,
+        cs.created_at AS section_created_at,
+
+        -- 讲师名称
+        COALESCE(t.real_name, '') AS teacherName,
+        -- 学习人数
+        COALESCE((SELECT COUNT(*) FROM student_course sc WHERE sc.course_id = c.id), 0) AS studentCount
+
+        FROM course c
+        -- 左连接课程资料表（一个课程对应多个资料）
+        LEFT JOIN course_material cm ON c.id = cm.course_id
+        -- 左连接课程章节表（一个课程对应多个章节）
+        LEFT JOIN course_section cs ON c.id = cs.course_id
+        -- 关联讲师表
+        LEFT JOIN user t ON c.teacher_id = t.id
+
+        -- 条件：教师ID
+        WHERE c.teacher_id = #{teacherId}
+
+        -- 排序：按课程创建时间降序，章节按排序字段升序
+        ORDER BY c.created_at DESC, cs.sort_order ASC
+    </select>
+
+    <!-- 查询学生的课程列表（含资料+章节） -->
+    <select id="selectStudentCourses" parameterType="java.lang.Integer" resultMap="CourseVOResultMap">
+        SELECT
+        -- 课程表字段（加别名避免和子表冲突）
+        c.id AS course_id,
+        c.title AS course_title,
+        c.description AS course_description,
+        c.cover_url AS course_cover_url,
+        c.price,
+        c.teacher_id,
+        c.category_id,
+        c.audit_status,
+        c.status,
+        c.created_at AS course_created_at,
+        c.updated_at AS course_updated_at,
+
+        -- 课程资料表字段（左连接，避免无资料的课程被过滤）
+        cm.id AS material_id,
+        cm.course_id AS material_course_id,
+        cm.name AS material_name,
+        cm.file_url,
+        cm.type AS material_type,
+        cm.created_at AS material_created_at,
+
+        -- 课程章节表字段（左连接，按排序升序）
+        cs.id AS section_id,
+        cs.course_id AS section_course_id,
+        cs.title AS section_title,
+        cs.video_url,
+        cs.duration,
+        cs.sort_order,
+        cs.created_at AS section_created_at,
+
+        -- 讲师名称
+        COALESCE(t.real_name, '') AS teacherName,
+        -- 学习人数
+        COALESCE((SELECT COUNT(*) FROM student_course sc WHERE sc.course_id = c.id), 0) AS studentCount
+
+        FROM student_course sc
+        -- 关联课程表
+        JOIN course c ON sc.course_id = c.id
+        -- 左连接课程资料表（一个课程对应多个资料）
+        LEFT JOIN course_material cm ON c.id = cm.course_id
+        -- 左连接课程章节表（一个课程对应多个章节）
+        LEFT JOIN course_section cs ON c.id = cs.course_id
+        -- 关联讲师表
+        LEFT JOIN user t ON c.teacher_id = t.id
+
+        -- 条件：学生ID
+        WHERE sc.student_id = #{studentId}
+
+        -- 排序：按课程创建时间降序，章节按排序字段升序
+        ORDER BY c.created_at DESC, cs.sort_order ASC
+    </select>
+
+    <!-- 更新课程信息 -->
+    <update id="updateCourse" parameterType="com.entity.Course">
+        UPDATE course
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="coverUrl != null">cover_url = #{coverUrl},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+            <if test="status != null">status = #{status},</if>
+            updated_at = #{updatedAt}
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新课程状态 -->
+    <update id="updateCourseStatus" parameterType="com.entity.Course">
+        UPDATE course
+        SET status = #{status},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 添加课程 -->
+    <insert id="insertCourse" parameterType="com.entity.Course" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO course (
+            title,
+            description,
+            cover_url,
+            price,
+            teacher_id,
+            category_id,
+            audit_status,
+            status,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{title},
+            #{description},
+            #{coverUrl},
+            #{price},
+            #{teacherId},
+            #{categoryId},
+            #{auditStatus},
+            #{status},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+    
+    <!-- 删除课程 -->
+    <delete id="deleteCourse" parameterType="java.lang.Integer">
+        DELETE FROM course WHERE id = #{courseId}
+    </delete>
+
+    <!-- 搜索课程 -->
+    <select id="searchCourses" resultType="com.entity.Course">
+        SELECT
+            id,
+            title,
+            cover_url as coverUrl,
+            price,
+            teacher_id as teacherId,
+            status
+        FROM course
+        WHERE status = 1
+          AND (title LIKE CONCAT('%', #{keyword}, '%')
+               OR description LIKE CONCAT('%', #{keyword}, '%'))
+        ORDER BY id DESC
+        LIMIT 20
     </select>
 </mapper>

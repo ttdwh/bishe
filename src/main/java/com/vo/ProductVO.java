@@ -6,4 +6,6 @@ import lombok.Data;
 @Data
 public class ProductVO {
     private Product product;
+    private String teacherName;
+    private String categoryName;
 }

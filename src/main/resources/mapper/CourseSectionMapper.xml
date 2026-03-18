@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.mapper.CourseSectionMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.entity.CourseSection">
+        <id column="id" property="id"/>
+        <result column="course_id" property="courseId"/>
+        <result column="title" property="title"/>
+        <result column="video_url" property="videoUrl"/>
+        <result column="duration" property="duration"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <!-- 根据课程ID查询章节列表 -->
+    <select id="selectByCourseId" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        SELECT * FROM course_section
+        WHERE course_id = #{courseId}
+        ORDER BY sort_order ASC
+    </select>
+
+    <!-- 根据ID查询章节 -->
+    <select id="selectById" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        SELECT * FROM course_section WHERE id = #{id}
+    </select>
+
+    <!-- 添加章节 -->
+    <insert id="insert" parameterType="com.entity.CourseSection" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO course_section (
+            course_id,
+            title,
+            video_url,
+            duration,
+            sort_order,
+            created_at
+        ) VALUES (
+            #{courseId},
+            #{title},
+            #{videoUrl},
+            #{duration},
+            #{sortOrder},
+            #{createdAt}
+        )
+    </insert>
+
+    <!-- 更新章节 -->
+    <update id="update" parameterType="com.entity.CourseSection">
+        UPDATE course_section
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="videoUrl != null">video_url = #{videoUrl},</if>
+            <if test="duration != null">duration = #{duration},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除章节 -->
+    <delete id="deleteById" parameterType="java.lang.Integer">
+        DELETE FROM course_section WHERE id = #{id}
+    </delete>
+
+    <!-- 根据课程ID删除所有章节 -->
+    <delete id="deleteByCourseId" parameterType="java.lang.Integer">
+        DELETE FROM course_section WHERE course_id = #{courseId}
+    </delete>
+
+</mapper>

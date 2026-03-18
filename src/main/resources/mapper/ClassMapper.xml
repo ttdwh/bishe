@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.mapper.ClassMapper">
+    <resultMap id="ClassMap" type="com.entity.Class">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="course_id" property="courseId" />
+        <result column="teacher_id" property="teacherId" />
+        <result column="description" property="description" />
+        <result column="created_at" property="createdAt" />
+    </resultMap>
+    
+    <resultMap id="StudentClassMap" type="com.entity.StudentClass">
+        <id column="id" property="id" />
+        <result column="student_id" property="studentId" />
+        <result column="class_id" property="classId" />
+        <result column="joined_at" property="joinedAt" />
+    </resultMap>
+    
+    <resultMap id="ClassDetailVOMap" type="com.entity.vo.ClassDetailVO">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="course_id" property="courseId" />
+        <result column="course_title" property="courseTitle" />
+        <result column="course_cover_url" property="courseCoverUrl" />
+        <result column="teacher_id" property="teacherId" />
+        <result column="teacher_name" property="teacherName" />
+        <result column="description" property="description" />
+        <result column="progress" property="progress" />
+        <result column="last_section_id" property="lastSectionId" />
+        <result column="created_at" property="createdAt" />
+    </resultMap>
+    
+    <!-- 根据教师ID获取班级列表 -->
+    <select id="getClassesByTeacherId" parameterType="java.lang.Integer" resultMap="ClassMap">
+        SELECT * FROM class WHERE teacher_id = #{teacherId}
+    </select>
+    
+    <!-- 根据课程ID获取班级列表 -->
+    <select id="getClassesByCourseId" parameterType="java.lang.Integer" resultMap="ClassMap">
+        SELECT * FROM class WHERE course_id = #{courseId}
+    </select>
+    
+    <!-- 根据班级ID获取班级信息 -->
+    <select id="getClassById" parameterType="java.lang.Integer" resultMap="ClassMap">
+        SELECT * FROM class WHERE id = #{id}
+    </select>
+    
+    <!-- 创建班级 -->
+    <insert id="insert" parameterType="com.entity.Class">
+        INSERT INTO class (name, course_id, teacher_id, description, created_at)
+        VALUES (#{name}, #{courseId}, #{teacherId}, #{description}, NOW())
+    </insert>
+    
+    <!-- 更新班级信息 -->
+    <update id="update" parameterType="com.entity.Class">
+        UPDATE class
+        SET name = #{name},
+            description = #{description}
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 删除班级 -->
+    <delete id="delete" parameterType="java.lang.Integer">
+        DELETE FROM class WHERE id = #{id}
+    </delete>
+    
+    <!-- 根据班级ID获取学生列表 -->
+    <select id="getStudentsByClassId" parameterType="java.lang.Integer" resultMap="StudentClassMap">
+        SELECT * FROM student_class WHERE class_id = #{classId}
+    </select>
+    
+    <!-- 添加学生到班级 -->
+    <insert id="addStudentToClass" parameterType="com.entity.StudentClass">
+        INSERT INTO student_class (student_id, class_id, joined_at)
+        VALUES (#{studentId}, #{classId}, NOW())
+    </insert>
+    
+    <!-- 从班级移除学生 -->
+    <delete id="removeStudentFromClass">
+        DELETE FROM student_class
+        WHERE student_id = #{studentId} AND class_id = #{classId}
+    </delete>
+    
+    <!-- 根据学生ID获取班级列表 -->
+    <select id="getClassesByStudentId" parameterType="java.lang.Integer" resultMap="ClassDetailVOMap">
+        SELECT 
+            c.id,
+            c.name,
+            c.course_id,
+            co.title as course_title,
+            co.cover_url as course_cover_url,
+            c.teacher_id,
+            u.real_name as teacher_name,
+            c.description,
+            COALESCE(lr.progress, 0) as progress,
+            lr.section_id as last_section_id,
+            c.created_at
+        FROM class c
+        INNER JOIN student_class sc ON c.id = sc.class_id
+        LEFT JOIN course co ON c.course_id = co.id
+        LEFT JOIN user u ON c.teacher_id = u.id
+        LEFT JOIN (
+            SELECT course_id, progress, section_id
+            FROM learning_record
+            WHERE student_id = #{studentId}
+            ORDER BY updated_at DESC
+            LIMIT 1
+        ) lr ON c.course_id = lr.course_id
+        WHERE sc.student_id = #{studentId}
+        ORDER BY sc.joined_at DESC
+    </select>
+    
+    <!-- 获取班级详情（包含课程和教师信息） -->
+    <select id="getClassDetail" resultMap="ClassDetailVOMap">
+        SELECT 
+            c.id,
+            c.name,
+            c.course_id,
+            co.title as course_title,
+            co.cover_url as course_cover_url,
+            c.teacher_id,
+            u.real_name as teacher_name,
+            c.description,
+            COALESCE(lr.progress, 0) as progress,
+            lr.section_id as last_section_id,
+            c.created_at
+        FROM class c
+        LEFT JOIN course co ON c.course_id = co.id
+        LEFT JOIN user u ON c.teacher_id = u.id
+        LEFT JOIN (
+            SELECT 
+                course_id, 
+                student_id, 
+                progress, 
+                section_id
+            FROM learning_record
+            WHERE student_id = #{studentId}
+            AND (course_id, progress) IN (
+                SELECT course_id, MAX(progress) as max_progress
+                FROM learning_record
+                WHERE student_id = #{studentId}
+                GROUP BY course_id
+            )
+            ORDER BY updated_at DESC
+            LIMIT 1
+        ) lr ON c.course_id = lr.course_id AND lr.student_id = #{studentId}
+        WHERE c.id = #{classId}
+    </select>
+</mapper>

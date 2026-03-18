@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mapper.FavoriteMapper">
+    <insert id="insert" parameterType="com.entity.Favorite" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO favorite (user_id, target_id, target_type, created_at)
+        VALUES (#{userId}, #{targetId}, #{targetType}, NOW())
+    </insert>
+
+    <delete id="delete">
+        DELETE FROM favorite
+        WHERE user_id = #{userId} AND target_id = #{targetId} AND target_type = #{targetType}
+    </delete>
+
+    <select id="selectByUserAndTarget" resultType="com.entity.Favorite">
+        SELECT id, user_id, target_id, target_type, created_at
+        FROM favorite
+        WHERE user_id = #{userId} AND target_id = #{targetId} AND target_type = #{targetType}
+        LIMIT 1
+    </select>
+
+    <select id="selectByUserId" resultType="com.entity.Favorite">
+        SELECT id, user_id, target_id, target_type, created_at
+        FROM favorite
+        WHERE user_id = #{userId}
+        <if test="targetType != null and targetType != ''">
+            AND target_type = #{targetType}
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="countByUserId" resultType="int">
+        SELECT COUNT(*)
+        FROM favorite
+        WHERE user_id = #{userId}
+        <if test="targetType != null and targetType != ''">
+            AND target_type = #{targetType}
+        </if>
+    </select>
+
+    <select id="selectFavoriteCourses" resultType="com.entity.Course">
+        SELECT c.id, c.title, c.description, c.cover_url as coverUrl, c.price, c.teacher_id as teacherId,
+               c.category_id as categoryId, c.audit_status as auditStatus, c.status, c.created_at as createdAt, c.updated_at as updatedAt,
+               COALESCE(u.real_name, '') AS teacherName,
+               COALESCE((SELECT COUNT(*) FROM student_course sc WHERE sc.course_id = c.id), 0) AS studentCount
+        FROM course c
+        INNER JOIN favorite f ON c.id = f.target_id
+        LEFT JOIN user u ON c.teacher_id = u.id
+        WHERE f.user_id = #{userId} AND f.target_type = 'course'
+        ORDER BY f.created_at DESC
+    </select>
+
+    <select id="selectFavoriteProducts" resultType="com.entity.Product">
+        SELECT p.id, p.name, p.description, p.price, p.stock, p.image_url as imageUrl,
+               p.teacher_id as teacherId, p.category_id as categoryId, p.status, p.created_at as createdAt, p.updated_at as updatedAt,
+               COALESCE((SELECT SUM(oi.quantity) FROM order_item oi WHERE oi.item_type = 'product' AND oi.item_id = p.id), 0) AS sales
+        FROM product p
+        INNER JOIN favorite f ON p.id = f.target_id
+        WHERE f.user_id = #{userId} AND f.target_type = 'product'
+        ORDER BY f.created_at DESC
+    </select>
+</mapper>

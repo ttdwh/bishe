@@ -1,5 +1,6 @@
 package com.service.impl;
 
+import com.entity.Course;
 import com.entity.CourseMaterial;
 import com.entity.CourseSection;
 import com.mapper.CourseMapper;
@@ -9,6 +10,7 @@ import com.vo.CourseVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -73,6 +75,75 @@ public class CourseServiceImpl implements CourseService {
         resultVO.setCourseMaterialList(allMaterials);
 
         return Result.success(resultVO);
+    }
+
+    @Override
+    public Result<?> getTeacherCourses(Integer teacherId) {
+        List<CourseVO> courseVOList = courseMapper.selectTeacherCourses(teacherId);
+
+        // 处理课程列表的重复数据（去重并聚合章节/资料）
+        List<CourseVO> resultList = this.handleDuplicateCourseList(courseVOList);
+
+        return Result.success(resultList);
+    }
+
+    @Override
+    public Result<?> addCourse(Course course) {
+        course.setAuditStatus(0); // 新添加的课程默认为待审核状态
+        course.setStatus(0); // 默认为下架状态
+        course.setCreatedAt(LocalDateTime.now());
+        course.setUpdatedAt(LocalDateTime.now());
+        int result = courseMapper.insertCourse(course);
+        if (result > 0) {
+            return Result.success(course.getId());
+        } else {
+            return Result.error("课程添加失败");
+        }
+    }
+
+    @Override
+    public Result<?> updateCourse(Course course) {
+        course.setUpdatedAt(LocalDateTime.now());
+        int result = courseMapper.updateCourse(course);
+        if (result > 0) {
+            return Result.success("课程更新成功");
+        } else {
+            return Result.error("课程更新失败");
+        }
+    }
+
+    @Override
+    public Result<?> updateCourseStatus(Integer courseId, Integer status) {
+        Course course = new Course();
+        course.setId(courseId);
+        course.setStatus(status);
+        course.setUpdatedAt(LocalDateTime.now());
+        int result = courseMapper.updateCourseStatus(course);
+        if (result > 0) {
+            return Result.success("课程状态更新成功");
+        } else {
+            return Result.error("课程状态更新失败");
+        }
+    }
+
+    @Override
+    public Result<?> deleteCourse(Integer courseId) {
+        int result = courseMapper.deleteCourse(courseId);
+        if (result > 0) {
+            return Result.success("课程删除成功");
+        } else {
+            return Result.error("课程删除失败");
+        }
+    }
+
+    @Override
+    public Result<?> getStudentCourses(Integer studentId) {
+        List<CourseVO> courseVOList = courseMapper.selectStudentCourses(studentId);
+        
+        // 处理课程列表的重复数据（去重并聚合章节/资料）
+        List<CourseVO> resultList = this.handleDuplicateCourseList(courseVOList);
+        
+        return Result.success(resultList);
     }
 
     /**

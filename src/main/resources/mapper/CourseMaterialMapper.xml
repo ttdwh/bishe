@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.mapper.CourseMaterialMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.entity.CourseMaterial">
+        <id column="id" property="id"/>
+        <result column="course_id" property="courseId"/>
+        <result column="name" property="name"/>
+        <result column="file_url" property="fileUrl"/>
+        <result column="type" property="type"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <!-- 根据课程ID查询资料列表 -->
+    <select id="selectByCourseId" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        SELECT * FROM course_material
+        WHERE course_id = #{courseId}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据ID查询资料 -->
+    <select id="selectById" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        SELECT * FROM course_material WHERE id = #{id}
+    </select>
+
+    <!-- 添加资料 -->
+    <insert id="insert" parameterType="com.entity.CourseMaterial" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO course_material (
+            course_id,
+            name,
+            file_url,
+            type,
+            created_at
+        ) VALUES (
+            #{courseId},
+            #{name},
+            #{fileUrl},
+            #{type},
+            #{createdAt}
+        )
+    </insert>
+
+    <!-- 更新资料 -->
+    <update id="update" parameterType="com.entity.CourseMaterial">
+        UPDATE course_material
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="fileUrl != null">file_url = #{fileUrl},</if>
+            <if test="type != null">type = #{type},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除资料 -->
+    <delete id="deleteById" parameterType="java.lang.Integer">
+        DELETE FROM course_material WHERE id = #{id}
+    </delete>
+
+    <!-- 根据课程ID删除所有资料 -->
+    <delete id="deleteByCourseId" parameterType="java.lang.Integer">
+        DELETE FROM course_material WHERE course_id = #{courseId}
+    </delete>
+
+</mapper>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mapper.UserDownloadMapper">
+    <insert id="save" parameterType="com.entity.UserDownload" useGeneratedKeys="true" keyProperty="id">
+        INSERT IGNORE INTO user_download (user_id, material_id, download_time)
+        VALUES (#{userId}, #{materialId}, NOW())
+    </insert>
+
+    <select id="getByUserId" parameterType="java.lang.Integer" resultType="com.entity.UserDownload">
+        SELECT id, user_id, material_id, download_time
+        FROM user_download
+        WHERE user_id = #{userId}
+        ORDER BY download_time DESC
+    </select>
+</mapper>
