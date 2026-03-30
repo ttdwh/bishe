@@ -24,11 +24,27 @@ public class HomeController {
     /**
      * 获取商品销量排行榜
      * @param topN 前N名，默认10
+     * @param categoryId 分类ID，可选参数
      * @return 商品列表
      */
     @GetMapping("/topSales")
-    public Result<?> getTopSalesProducts(@RequestParam(defaultValue = "10") int topN) {
-        return homeService.getTopSalesProducts(topN);
+    public Result<?> getTopSalesProducts(
+            @RequestParam(defaultValue = "10") int topN,
+            @RequestParam(required = false) Integer categoryId) {
+        return homeService.getTopSalesProducts(topN, categoryId);
+    }
+
+    /**
+     * 获取课程销量排行榜
+     * @param topN 前N名，默认10
+     * @param categoryId 分类ID，可选参数
+     * @return 课程列表
+     */
+    @GetMapping("/topSalesCourses")
+    public Result<?> getTopSalesCourses(
+            @RequestParam(defaultValue = "10") int topN,
+            @RequestParam(required = false) Integer categoryId) {
+        return homeService.getTopSalesCourses(topN, categoryId);
     }
 
     /**

@@ -29,6 +29,13 @@ public interface ProductMapper {
     List<Product> selectProductsByTeacherId(Integer teacherId);
     
     /**
+     * 根据课程ID查询商品
+     * @param courseId 课程ID
+     * @return 商品列表
+     */
+    List<Product> selectProductsByCourseId(Integer courseId);
+    
+    /**
      * 根据ID查询商品
      * @param id 商品ID
      * @return 商品

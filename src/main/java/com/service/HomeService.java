@@ -14,9 +14,18 @@ public interface HomeService {
     /**
      * 获取商品销量排行榜
      * @param topN 前N名
+     * @param categoryId 分类ID，可选参数
      * @return 商品列表
      */
-    Result<?> getTopSalesProducts(int topN);
+    Result<?> getTopSalesProducts(int topN, Integer categoryId);
+
+    /**
+     * 获取课程销量排行榜
+     * @param topN 前N名
+     * @param categoryId 分类ID，可选参数
+     * @return 课程列表
+     */
+    Result<?> getTopSalesCourses(int topN, Integer categoryId);
 
     /**
      * 搜索商品和课程

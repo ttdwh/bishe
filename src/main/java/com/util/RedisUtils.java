@@ -25,6 +25,9 @@ public class RedisUtils {
     // 商品销量排行榜key
     private static final String PRODUCT_SALES_RANKING_KEY = "product:sales:ranking";
     
+    // 课程销量排行榜key
+    private static final String COURSE_SALES_RANKING_KEY = "course:sales:ranking";
+    
     // 首页轮播图key
     private static final String HOME_BANNER_KEY = "home:banner:top3";
     
@@ -210,8 +213,9 @@ public class RedisUtils {
      * @return 新分数
      */
     public Double incrementScore(String key, String member, double score) {
+        log.info("开始增加Redis有序集合成员分数：key={}, member={}, score={}", key, member, score);
         Double result = stringRedisTemplate.opsForZSet().incrementScore(key, member, score);
-        log.debug("增加Redis有序集合成员分数：key={}, member={}, score={}, result={}", key, member, score, result);
+        log.info("增加Redis有序集合成员分数结果：key={}, member={}, score={}, result={}", key, member, score, result);
         return result;
     }
 
@@ -307,6 +311,51 @@ public class RedisUtils {
     public void clearProductSalesRanking() {
         delete(PRODUCT_SALES_RANKING_KEY);
         log.info("清空商品销量排行榜");
+    }
+    
+    /**
+     * 增加课程销量
+     * @param courseId 课程ID
+     * @param quantity 销量
+     */
+    public void incrementCourseSales(Integer courseId, Integer quantity) {
+        log.info("开始增加课程销量：courseId={}, quantity={}", courseId, quantity);
+        log.info("使用的Redis键：{}", COURSE_SALES_RANKING_KEY);
+        Double result = incrementScore(COURSE_SALES_RANKING_KEY, String.valueOf(courseId), quantity);
+        log.info("增加课程销量结果：courseId={}, quantity={}, result={}", courseId, quantity, result);
+        log.info("课程销量增加：courseId={}, quantity={}", courseId, quantity);
+    }
+    
+    /**
+     * 获取课程销量排行榜前N名
+     * @param topN 前N名
+     * @return 课程ID列表（按销量降序）
+     */
+    public List<Integer> getTopSalesCourses(int topN) {
+        Set<String> topCourses = reverseRange(COURSE_SALES_RANKING_KEY, 0, topN - 1);
+        if (topCourses == null || topCourses.isEmpty()) {
+            return List.of();
+        }
+        return topCourses.stream()
+                .map(Integer::parseInt)
+                .collect(Collectors.toList());
+    }
+    
+    /**
+     * 获取课程销量
+     * @param courseId 课程ID
+     * @return 销量
+     */
+    public Double getCourseSales(Integer courseId) {
+        return getScore(COURSE_SALES_RANKING_KEY, String.valueOf(courseId));
+    }
+    
+    /**
+     * 清空课程销量排行榜
+     */
+    public void clearCourseSalesRanking() {
+        delete(COURSE_SALES_RANKING_KEY);
+        log.info("清空课程销量排行榜");
     }
 
     /**

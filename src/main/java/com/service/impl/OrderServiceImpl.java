@@ -18,6 +18,7 @@ import com.service.OrderService;
 import com.util.RedisUtils;
 import com.util.Result;
 import com.vo.CourseVO;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @Service
 public class OrderServiceImpl implements OrderService {
 
@@ -158,6 +160,10 @@ public class OrderServiceImpl implements OrderService {
                     studentCourse.setStudentId(studentId);
                     studentCourse.setCourseId(itemId);
                     studentCourseMapper.insert(studentCourse);
+                    
+                    // 立即增加课程销量，确保课程销量能够被正确记录到Redis中
+                    log.info("立即增加课程销量：courseId={}, quantity={}", itemId, quantity);
+                    redisUtils.incrementCourseSales(itemId, quantity);
                 } else {
                     return Result.error("课程不存在");
                 }
@@ -266,21 +272,32 @@ public class OrderServiceImpl implements OrderService {
         if (order == null) {
             return Result.error("订单不存在");
         }
-        if (order.getPayStatus() != 0) {
-            return Result.error("订单已支付");
+        
+        // 只有订单状态为待支付时才更新状态
+        if (order.getPayStatus() == 0) {
+            order.setPayStatus(1); // 支付成功后状态变为待发货
+            order.setPayTime(LocalDateTime.now());
+            orderMapper.updateOrderStatus(order);
         }
         
-        order.setPayStatus(1); // 支付成功后状态变为待发货
-        order.setPayTime(LocalDateTime.now());
-        orderMapper.updateOrderStatus(order);
-        
+        log.info("支付成功，开始处理订单项目：orderId={}", orderId);
         List<OrderItem> orderItems = orderMapper.getOrderItemsByOrderId(orderId);
+        log.info("获取到订单项目数量：{}", orderItems.size());
+        
         for (OrderItem item : orderItems) {
+            log.info("处理订单项目：itemType={}, itemId={}, quantity={}", item.getItemType(), item.getItemId(), item.getQuantity());
             if ("product".equals(item.getItemType())) {
+                log.info("增加商品销量：productId={}, quantity={}", item.getItemId(), item.getQuantity());
                 redisUtils.incrementProductSales(item.getItemId(), item.getQuantity());
             } else if ("course".equals(item.getItemType())) {
+                // 增加课程销量
+                log.info("增加课程销量：courseId={}, quantity={}", item.getItemId(), item.getQuantity());
+                redisUtils.incrementCourseSales(item.getItemId(), item.getQuantity());
                 // 课程支付成功后自动加入班级
+                log.info("课程支付成功后自动加入班级：studentId={}, courseId={}", order.getStudentId(), item.getItemId());
                 this.addStudentToClass(order.getStudentId(), item.getItemId());
+            } else {
+                log.info("未知的订单项类型：{}", item.getItemType());
             }
         }
         

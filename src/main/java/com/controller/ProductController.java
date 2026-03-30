@@ -49,7 +49,11 @@ public class ProductController {
      */
     @PostMapping("addProduct")
     public Result<?> addProduct(@RequestBody Product product){
-        return productService.addProduct(product);
+        // 这里需要从请求中获取用户信息
+        // 假设通过某种方式获取到了userId和userRole
+        Integer userId = 1; // 示例值，实际应从会话或token中获取
+        String userRole = "admin"; // 示例值，实际应从会话或token中获取
+        return productService.addProduct(product, userId, userRole);
     }
     
     /**
@@ -84,5 +88,15 @@ public class ProductController {
         Integer id = (Integer) params.get("id");
         Integer status = (Integer) params.get("status");
         return productService.updateProductStatus(id, status);
+    }
+    
+    /**
+     * 根据课程ID获取相关商品
+     * @param courseId 课程ID
+     * @return 商品列表
+     */
+    @GetMapping("getRelatedProducts")
+    public Result<?> getRelatedProducts(@RequestParam Integer courseId){
+        return productService.getRelatedProducts(courseId);
     }
 }

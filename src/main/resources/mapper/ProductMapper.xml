@@ -87,6 +87,26 @@
         ORDER BY created_at DESC
     </select>
 
+    <!-- 根据课程ID查询商品列表 -->
+    <select id="selectProductsByCourseId" resultType="com.entity.Product">
+        SELECT
+            id,
+            name,
+            description,
+            price,
+            stock,
+            image_url,
+            teacher_id,
+            category_id,
+            status,
+            created_at,
+            updated_at
+        FROM product
+        WHERE course_id = #{courseId}
+        AND status = 1
+        ORDER BY created_at DESC
+    </select>
+
     <!-- 根据ID查询商品 -->
     <select id="selectProductById" resultType="com.entity.Product">
         SELECT

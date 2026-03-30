@@ -23,9 +23,11 @@ public interface ProductService {
     /**
      * 添加商品
      * @param product 商品信息
+     * @param userId 当前用户ID
+     * @param userRole 当前用户角色
      * @return 操作结果
      */
-    Result<?> addProduct(Product product);
+    Result<?> addProduct(Product product, Integer userId, String userRole);
     
     /**
      * 更新商品
@@ -48,4 +50,11 @@ public interface ProductService {
      * @return 操作结果
      */
     Result<?> updateProductStatus(Integer id, Integer status);
+    
+    /**
+     * 根据课程ID获取相关商品
+     * @param courseId 课程ID
+     * @return 商品列表
+     */
+    Result<?> getRelatedProducts(Integer courseId);
 }

@@ -51,6 +51,10 @@ public class Product {
      */
     private Integer sales;
     /**
+     * 课程ID，0表示通用商品
+     */
+    private Integer courseId;
+    /**
      * 创建时间
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

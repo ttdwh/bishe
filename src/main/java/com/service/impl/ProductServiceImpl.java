@@ -1,7 +1,9 @@
 package com.service.impl;
 import com.entity.Product;
+import com.entity.Course;
 import com.mapper.ProductMapper;
 import com.service.ProductService;
+import com.service.CourseService;
 import com.util.Result;
 import com.vo.ProductVO;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +17,9 @@ public class ProductServiceImpl implements ProductService {
 
     @Autowired
     private ProductMapper productMapper;
+    
+    @Autowired
+    private CourseService courseService;
 
     /**
      * 按分类查询商品列表（上架状态），聚合商品图片列表
@@ -46,7 +51,29 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public Result<?> addProduct(Product product) {
+    public Result<?> addProduct(Product product, Integer userId, String userRole) {
+        // 验证逻辑
+        if ("teacher".equals(userRole)) {
+            // 教师添加商品必须绑定课程
+            if (product.getCourseId() == null || product.getCourseId() <= 0) {
+                return Result.error("教师添加商品必须绑定课程");
+            }
+            // 验证课程是否存在且属于该教师
+            Result<?> courseResult = courseService.getCourseDetail(product.getCourseId());
+            if (courseResult.getCode() != 200) {
+                return Result.error("课程不存在");
+            }
+            Course course = (Course) courseResult.getData();
+            if (!userId.equals(course.getTeacherId())) {
+                return Result.error("只能绑定自己的课程");
+            }
+        }
+        
+        // 设置商品的teacherId
+        if ("teacher".equals(userRole)) {
+            product.setTeacherId(userId);
+        }
+        
         int result = productMapper.insertProduct(product);
         if (result > 0) {
             return Result.success("商品添加成功");
@@ -83,5 +110,11 @@ public class ProductServiceImpl implements ProductService {
         } else {
             return Result.error("商品状态更新失败");
         }
+    }
+
+    @Override
+    public Result<?> getRelatedProducts(Integer courseId) {
+        List<Product> products = productMapper.selectProductsByCourseId(courseId);
+        return Result.success(products);
     }
 }

@@ -105,4 +105,14 @@ public class CourseController {
         Integer courseId = params.get("courseId");
         return courseService.deleteCourse(courseId);
     }
+    
+    /**
+     * 根据教师ID获取相关课程
+     * @param teacherId 教师ID
+     * @return 课程列表
+     */
+    @GetMapping("getRelatedCourses")
+    public Result<?> getRelatedCourses(@RequestParam Integer teacherId){
+        return courseService.getTeacherCourses(teacherId);
+    }
 }
